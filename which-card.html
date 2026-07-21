@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Which Card? · 刷哪张卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1014; --surface:#171A21; --surface2:#1F232D; --line:#282E39;
+    --text:#EAECEF; --muted:#868D9B; --faint:#5B6270;
+    --csp:#3B7BFF; --cff:#FF6A45; --boa:#F0344F; --apple:#DFE3EA; --amex:#93A0B4; --none:#5B6270;
+    --disp:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"Space Mono",monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);-webkit-font-smoothing:antialiased}
+  body{max-width:520px;margin:0 auto;padding:20px 16px 60px;min-height:100vh}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+  h1{font-family:var(--disp);font-weight:700;font-size:30px;letter-spacing:-.02em;margin:6px 0 2px}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.5;margin:0}
+
+  .qtr{display:flex;align-items:center;gap:8px;margin:14px 0 18px;padding:9px 12px;border:1px solid var(--line);
+       border-radius:11px;background:linear-gradient(90deg,rgba(255,106,69,.10),rgba(255,106,69,.02));font-size:12px;color:var(--muted)}
+  .qtr b{color:var(--cff);font-weight:600}
+  .qtr .dot{width:7px;height:7px;border-radius:50%;background:var(--cff);flex:none;box-shadow:0 0 0 4px rgba(255,106,69,.15)}
+
+  .searchwrap{position:sticky;top:8px;z-index:20}
+  .search{position:relative}
+  .search input{width:100%;font-family:var(--disp);font-size:19px;font-weight:500;color:var(--text);
+       background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px 46px 16px 46px;outline:none;transition:border-color .15s}
+  .search input:focus{border-color:var(--csp)}
+  .search input::placeholder{color:var(--faint);font-weight:400}
+  .search .ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:18px}
+  .search .clr{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:20px;
+       width:26px;height:26px;display:none;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}
+  .search .clr:active{background:var(--surface2)}
+
+  .chips{display:flex;gap:7px;overflow-x:auto;padding:14px 0 4px;margin:0 -16px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips:before,.chips:after{content:"";flex:none;width:12px}
+  .chip{flex:none;font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;color:var(--muted);
+        background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:7px 13px;cursor:pointer;white-space:nowrap;transition:all .12s}
+  .chip:active{transform:scale(.96)}
+  .chip.on{color:var(--bg);background:var(--text);border-color:var(--text);font-weight:700}
+
+  .results{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+
+  .verdict{border:1px solid var(--line);border-radius:15px;background:var(--surface);overflow:hidden;
+           border-left:4px solid var(--c);animation:pop .18s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .verdict .top{display:flex;align-items:flex-start;gap:12px;padding:14px 15px 12px}
+  .verdict .m{flex:1;min-width:0}
+  .verdict .mname{font-family:var(--disp);font-weight:600;font-size:16px;letter-spacing:-.01em;line-height:1.25}
+  .verdict .mcat{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:3px}
+  .rate{flex:none;font-family:var(--mono);font-weight:700;font-size:15px;color:var(--c);
+        background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);
+        border-radius:9px;padding:5px 9px;line-height:1}
+  .cardline{display:flex;align-items:center;gap:9px;padding:11px 15px;background:color-mix(in srgb,var(--c) 8%,var(--surface2));
+            border-top:1px solid var(--line)}
+  .swatch{width:26px;height:26px;border-radius:6px;background:var(--c);flex:none;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.3)}
+  .cardname{font-family:var(--disp);font-weight:600;font-size:14.5px;color:var(--text)}
+  .why{padding:10px 15px 13px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .why .bk{color:var(--faint)}
+  .q5{display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;
+      color:var(--cff);border:1px solid color-mix(in srgb,var(--cff) 40%,transparent);border-radius:5px;padding:2px 5px;margin-left:6px;vertical-align:1px}
+
+  .rulebanner{border:1px dashed var(--line);border-radius:13px;padding:13px 15px;background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.5}
+  .rulebanner b{color:var(--text);font-family:var(--disp)}
+
+  .empty{text-align:center;padding:26px 20px;color:var(--muted)}
+  .empty .big{font-family:var(--disp);font-size:15px;color:var(--text);margin-bottom:5px}
+
+  details.panel{margin-top:22px;border:1px solid var(--line);border-radius:13px;background:var(--surface);overflow:hidden}
+  details.panel summary{list-style:none;cursor:pointer;padding:14px 15px;display:flex;align-items:center;justify-content:space-between;
+                        font-family:var(--disp);font-weight:600;font-size:14px}
+  details.panel summary::-webkit-details-marker{display:none}
+  details.panel summary .cv{font-family:var(--mono);font-size:18px;color:var(--faint);transition:transform .2s}
+  details.panel[open] summary .cv{transform:rotate(45deg)}
+  .pbody{padding:0 15px 15px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .pbody .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .pbody .row .k{flex:none;width:96px;font-family:var(--disp);color:var(--text);font-weight:500;font-size:12.5px}
+  .pbody .row .v{flex:1}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0 4px}
+  .legend span{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .foot{margin-top:20px;font-size:11px;color:var(--faint);line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+  <div class="eyebrow">Wallet Assistant</div>
+  <h1>刷哪张卡？</h1>
+  <p class="sub">在收银台前搜一下商户，立刻知道该抽哪张卡。颜色 = 卡。</p>
+
+  <div class="qtr"><span class="dot"></span><span>本季度 <b>CFF 5%</b>：EV 充电 · 停车/过路费 · 现场娱乐 —— <b>9/30 到期</b>，之后规则会变</span></div>
+
+  <div class="searchwrap">
+    <div class="search">
+      <span class="ico">⌕</span>
+      <input id="q" type="text" placeholder="搜商户… Whole Foods / Amazon / Tesla" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <span class="clr" id="clr">×</span>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="results" id="results"></div>
+
+  <details class="panel">
+    <summary>常驻规则速览 <span class="cv">+</span></summary>
+    <div class="pbody">
+      <div class="legend">
+        <span><i style="background:var(--csp)"></i>CSP</span>
+        <span><i style="background:var(--cff)"></i>Freedom Flex</span>
+        <span><i style="background:var(--boa)"></i>BofA</span>
+        <span><i style="background:var(--apple)"></i>Apple Pay</span>
+        <span><i style="background:var(--amex)"></i>Amex Plat</span>
+      </div>
+      <div class="row"><div class="k">餐饮</div><div class="v">CSP 3x（外卖 DoorDash/Uber Eats 也算餐饮）</div></div>
+      <div class="row"><div class="k">线下超市</div><div class="v">Apple Pay 2%（省下 BofA 额度）；Trader Joe's / Costco 走 BofA</div></div>
+      <div class="row"><div class="k">线上超市</div><div class="v">CSP 3x 线上生鲜（Weee/Yami/Instacart）</div></div>
+      <div class="row"><div class="k">线上购物</div><div class="v">BofA 3%（Amazon、AI 订阅、话费）· 每季 $2,500 上限</div></div>
+      <div class="row"><div class="k">EV 充电</div><div class="v">本季 CFF 5% → 9/30 后 CSP 3x</div></div>
+      <div class="row"><div class="k">机票/预付酒店</div><div class="v">Amex Plat 5x（仅此类 + 触发报销额度时才用 Amex）</div></div>
+      <div class="row"><div class="k">房租</div><div class="v">ACH 直扣，无卡积分（Bilt 老卡已关）</div></div>
+      <div class="row"><div class="k">BofA 上限</div><div class="v">3%+2% 合并每季 $2,500，超出改 Apple Pay 2%</div></div>
+    </div>
+  </details>
+
+  <p class="foot">基于你当前持卡：CSP · Freedom Flex · BofA Customized Cash · Apple Card · Amex Platinum<br>MCC 归类偶有例外，首刷后核对账单返点即可 · 季度类别每 3 个月更新</p>
+
+<script>
+const C={
+  csp:{n:"Chase Sapphire Preferred",v:"--csp"},
+  cff:{n:"Chase Freedom Flex",v:"--cff"},
+  boa:{n:"BofA Customized Cash",v:"--boa"},
+  apple:{n:"Apple Card · Apple Pay",v:"--apple"},
+  amex:{n:"Amex Platinum",v:"--amex"},
+  none:{n:"无卡加成 · ACH / 1%",v:"--none"},
+};
+// cat labels for chips
+const CATS=["餐饮","线下超市","线上超市","线上购物","EV充电","停车/过路","娱乐","药店","机票/旅行","加油"];
+
+// merchant db: [name, keywords, cat, card, rate, why, quarterly?]
+const D=[
+ // dining
+ ["DoorDash","doordash 外卖","餐饮","csp","3x","外卖算餐饮。CSP 3x。也可 Apple Card 3%（app 内 Apple Pay）。"],
+ ["Uber Eats","uber eats ubereats 外卖","餐饮","csp","3x","CSP 3x 餐饮。app 内用 Apple Pay 也是 Apple Card 3%。"],
+ ["餐厅 / 堂食","restaurant 餐厅 堂食 dining","餐饮","csp","3x","一切餐厅堂食 → CSP 3x。"],
+ ["Starbucks","starbucks 星巴克 咖啡 coffee","餐饮","csp","3x","咖啡饮品算餐饮 → CSP 3x。"],
+ ["奶茶 / 咖啡店","boba 奶茶 heytea molly tea 喜茶 coffee","餐饮","csp","3x","奶茶咖啡 → CSP 3x 餐饮。"],
+ ["McDonald's","mcdonald 麦当劳 快餐 fast food chick chipotle","餐饮","csp","3x","快餐 → CSP 3x 餐饮。"],
+ // grocery in-store -> apple 2%
+ ["Whole Foods","whole foods wholefoods 全食","线下超市","apple","2%","线下超市 → Apple Pay 2%，故意不用 BofA，把 3% 额度留给网购。"],
+ ["99 Ranch / H Mart / Nijiya","99 ranch h mart hmart nijiya 亚洲超市 sprouts safeway ralphs vons","线下超市","apple","2%","亚洲/普通线下超市 → Apple Pay 2%。"],
+ ["Trader Joe's","trader joe joes tj","线下超市","boa","2%","⚠️ 不收 Apple Pay/免接触 → 刷 BofA 实体卡 2%（grocery）。"],
+ ["Costco","costco 开市客","线下超市","boa","2%","⚠️ 仓储店只收 Visa，Apple Card（万事达）刷不了 → BofA 2%（wholesale）。"],
+ ["Sam's Club","sam sams club 山姆","线下超市","boa","2%","wholesale club → BofA 2%。"],
+ ["Target","target 塔吉特","线下超市","apple","2%","⚠️ MCC 是折扣店，不算超市、没有超市加成 → Apple Pay 2%。"],
+ // online grocery -> csp 3x
+ ["Weee!","weee 亚米 生鲜 线上超市","线上超市","csp","3x","线上生鲜 → CSP 3x（线上超市类别）。留意账单是否按 3x 入账，否则退 BofA 3%。"],
+ ["Yami / Yamibuy","yami yamibuy 亚米","线上超市","csp","3x","线上亚洲超市 → CSP 3x 线上生鲜。"],
+ ["Instacart / Amazon Fresh","instacart amazon fresh whole foods delivery 生鲜配送","线上超市","csp","3x","线上生鲜配送 → CSP 3x。"],
+ // online shopping -> boa 3%
+ ["Amazon","amazon 亚马逊 amzn","线上购物","boa","3%","线上购物 → BofA 3%（你最大的线上支出）。注意每季 $2,500 合并上限。"],
+ ["ChatGPT / Claude / Gemini","chatgpt openai claude gemini ai 订阅 subscription","线上购物","boa","3%","AI/软件订阅 → BofA 3% 线上购物。"],
+ ["话费 US Mobile / Mint","us mobile mint mobile 话费 phone plan 手机套餐","线上购物","boa","3%","BofA 线上购物含话费套餐 → 3%。"],
+ ["Shein / 其他 .com 网购","shein anthropologie 网购 online store .com","线上购物","boa","3%","一般线上零售 → BofA 3%。超上限改 Apple Pay 2%。"],
+ // streaming -> csp 3x
+ ["流媒体 Netflix/Spotify","netflix spotify hulu disney youtube 流媒体 streaming","线上购物","csp","3x","流媒体 → CSP 3x（省下 BofA 额度）。"],
+ // apple 3% partners (non-quarterly)
+ ["Nike","nike 耐克","线上购物","apple","3%","Nike 是 Apple Card 3% 合作商户（Apple Pay），且无上限 → 优于 BofA。"],
+ ["Uber（打车）","uber 打车 rides 网约车","机票/旅行","apple","3%","Uber 打车 → Apple Card 3%（app 内 Apple Pay），优于 CSP 2x 旅行。"],
+ ["Lululemon","lululemon 露露","线上购物","boa","3%","线上下单 → BofA 3%；门店 → Apple Pay 2%。"],
+ // drugstore
+ ["Walgreens","walgreens duane reade 药店","药店","apple","3%","Walgreens 是 Apple Card 3% 合作商户（Apple Pay）。或 CFF 3% 药店。"],
+ ["CVS / Rite Aid","cvs rite aid 药店 pharmacy drugstore","药店","cff","3%","药店 → CFF 3%（非 Apple 合作商户）。"],
+ // EV charging / gas -> QUARTERLY cff 5%
+ ["Tesla Supercharger","tesla supercharger 特斯拉 超充 充电 ev charging","EV充电","cff","5%","⏱ 本季 CFF 5%（EV 充电）。9/30 后 → CSP 3x。",1],
+ ["Electrify America","electrify america ev charging 充电","EV充电","cff","5%","⏱ 本季 CFF 5% 充电。9/30 后 → CSP 3x。",1],
+ ["ChargePoint","chargepoint 充电","EV充电","cff","5%","⏱ 本季 CFF 5%。9/30 后 → Apple Card 3%（ChargePoint 是 Apple 合作商户）。",1],
+ ["加油站","gas 加油 shell chevron 76 exxon mobil","加油","cff","5%","⏱ 本季 CFF 5%（含加油站）。9/30 后：Exxon/Mobil → Apple 3%，其他 → CSP 3x。",1],
+ // parking/tolls/transit -> QUARTERLY cff 5%
+ ["停车 LAZ / Metropolis","laz parking metropolis 停车 parking manhattan beach","停车/过路","cff","5%","⏱ 本季 CFF 5%（公共交通含停车场）。9/30 后 → CSP 2x 旅行。",1],
+ ["过路费 / 收费公路","metro expresslanes toll 过路费 收费公路 fastrak","停车/过路","cff","5%","⏱ 本季 CFF 5%（含收费公路）。9/30 后 → CSP 2x。",1],
+ ["公共交通 / 地铁","transit 地铁 metro bus 公交 train","停车/过路","cff","5%","⏱ 本季 CFF 5% 公共交通。9/30 后 → CSP 2x。",1],
+ // entertainment -> QUARTERLY cff 5%
+ ["演唱会 / 现场娱乐","concert ticketmaster 演唱会 sporting event live entertainment 门票","娱乐","cff","5%","⏱ 本季 CFF 5%（现场娱乐：演唱会/赛事）。9/30 后 → 1x。",1],
+ ["游乐园 / 动物园","amusement park disneyland 游乐园 zoo 动物园 universal","娱乐","cff","5%","⏱ 本季 CFF 5%（游乐园/动物园）。9/30 后 → 1x。",1],
+ // travel
+ ["机票 / 航空公司","flight airline 机票 united delta american 航空","机票/旅行","amex","5x","机票（直接向航司或 Amex Travel 订）→ Amex Plat 5x。"],
+ ["酒店（Amex Travel 预付）","hotel 酒店 amex travel prepaid","机票/旅行","amex","5x","经 Amex Travel 预付酒店 → 5x。非预付/其他 → CSP 2x 旅行。"],
+ ["Airbnb / Vrbo","airbnb vrbo 民宿 vacation home","机票/旅行","csp","3x","度假屋 → CSP 3x（改版新增类别）。"],
+ ["Chase Travel 门户","chase travel 门户 portal","机票/旅行","csp","5x","经 Chase Travel 订 → CSP 5x。"],
+ ["租车 Hertz","hertz 租车 rental car","机票/旅行","apple","3%","Hertz 是 Apple Card 3% 合作商户。其他租车 → CSP 2x 旅行。"],
+ ["Apple Store","apple store app store 苹果","线上购物","apple","3%","Apple 直接消费 → Apple Card 3%。"],
+ // no good card
+ ["Tesla 保险","tesla insurance 保险","线上购物","apple","2%","保险无加成类别 → 若可 Apple Pay 拿 2%，否则 1%。"],
+ ["房租 Rent","rent 房租 bilt","线上购物","none","0%","ACH 直扣，无信用卡积分（Bilt 老卡已关，新卡不划算）。"],
+ ["水电煤 Utilities","utility 水电 电费 水费 gas bill 账单","线上购物","none","1%","公用事业多为 1x；可试 Apple Pay 2%。"],
+];
+
+const results=document.getElementById('results');
+const q=document.getElementById('q');
+const clr=document.getElementById('clr');
+const chipsEl=document.getElementById('chips');
+let activeCat=null;
+
+// build chips
+CATS.forEach(c=>{
+  const el=document.createElement('div');el.className='chip';el.textContent=c;
+  el.onclick=()=>{activeCat=(activeCat===c?null:c);q.value='';syncClr();render();updateChips();};
+  chipsEl.appendChild(el);
+});
+function updateChips(){[...chipsEl.children].forEach(ch=>ch.classList.toggle('on',ch.textContent===activeCat));}
+
+function norm(s){return s.toLowerCase().replace(/\s+/g,'');}
+function match(query){
+  const nq=norm(query);
+  return D.filter(d=>{
+    const hay=norm(d[0]+' '+d[1]+' '+d[2]);
+    return hay.includes(nq);
+  });
+}
+
+function verdictHTML(d){
+  const [name,,cat,card,rate,why,qtr]=d;
+  const c=C[card];
+  return `<div class="verdict" style="--c:var(${c.v})">
+    <div class="top">
+      <div class="m"><div class="mname">${name}${qtr?'<span class="q5">本季5%</span>':''}</div><div class="mcat">${cat}</div></div>
+      <div class="rate">${rate}</div>
+    </div>
+    <div class="cardline"><span class="swatch"></span><span class="cardname">${c.n}</span></div>
+    <div class="why">${why}</div>
+  </div>`;
+}
+
+function catRule(cat){
+  const rules={
+    "餐饮":"默认 <b>CSP 3x</b>（含外卖）。",
+    "线下超市":"默认 <b>Apple Pay 2%</b>；Trader Joe's / Costco 走 <b>BofA 2%</b>。",
+    "线上超市":"默认 <b>CSP 3x</b>（线上生鲜）。",
+    "线上购物":"默认 <b>BofA 3%</b>；流媒体走 CSP 3x；超季度上限改 Apple Pay 2%。",
+    "EV充电":"⏱ 本季 <b>CFF 5%</b>，9/30 后 → CSP 3x。",
+    "停车/过路":"⏱ 本季 <b>CFF 5%</b>，9/30 后 → CSP 2x。",
+    "娱乐":"⏱ 本季 <b>CFF 5%</b>（现场娱乐），9/30 后 → 1x。",
+    "药店":"Walgreens → <b>Apple 3%</b>；CVS → <b>CFF 3%</b>。",
+    "机票/旅行":"机票/预付酒店 → <b>Amex 5x</b>；Chase Travel → CSP 5x；一般旅行 → CSP 2x。",
+    "加油":"⏱ 本季 <b>CFF 5%</b>，9/30 后 → Apple/CSP 3x。",
+  };
+  return rules[cat]?`<div class="rulebanner">${cat}：${rules[cat]}</div>`:'';
+}
+
+function render(){
+  const query=q.value.trim();
+  let list;
+  if(activeCat){list=D.filter(d=>d[2]===activeCat);}
+  else if(query){list=match(query);}
+  else {results.innerHTML='';return;}
+
+  let html = activeCat?catRule(activeCat):'';
+  if(list.length===0){
+    html+=`<div class="empty"><div class="big">没找到「${query}」</div><div>试试更短的关键词，或点上方品类按钮看该类默认规则。</div></div>`;
+  } else {
+    html+=list.slice(0,10).map(verdictHTML).join('');
+  }
+  results.innerHTML=html;
+}
+function syncClr(){clr.style.display=q.value?'flex':'none';}
+q.addEventListener('input',()=>{if(q.value){activeCat=null;updateChips();}syncClr();render();});
+clr.onclick=()=>{q.value='';syncClr();q.focus();render();};
+</script>
+</body>
+</html>
